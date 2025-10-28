@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Kudiki — For My Favorite Person</title>
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg-1: #fff6fa;
+      --bg-2: #fffafc;
+      --card: #ffffff;
+      --accent: #e77d9d;
+      --muted: #7b7b89;
+      --shadow: 0 10px 30px rgba(25,20,30,0.07);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:"Poppins",system-ui,Arial;
+      background: linear-gradient(180deg,var(--bg-1),var(--bg-2));
+      color:#222;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      min-height:100vh;
+      overflow-x:hidden;
+    }
+
+    /* overlays + toasts */
+    .overlay { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; z-index:120; transition:opacity .4s ease, visibility .4s; }
+    .hidden{ opacity:0; visibility:hidden; pointer-events:none; }
+    #autoplayNotice { position:fixed; left:14px; bottom:14px; z-index:140; background:rgba(255,255,255,0.95); padding:10px 12px; border-radius:12px; box-shadow:var(--shadow); font-size:13px; color:#333; display:none; }
+
+    /* container */
+    .container {
+      max-width:1100px; margin:28px auto; padding:28px; border-radius:20px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.94), rgba(255,255,255,0.98));
+      box-shadow: var(--shadow);
+      position:relative; overflow:hidden;
+    }
+
+    header.site-head { display:flex; gap:18px; align-items:center; z-index:2; position:relative; }
+    .avatar { width:92px; height:92px; border-radius:18px; display:flex; align-items:center; justify-content:center;
+               background:linear-gradient(135deg,#ffd7e3,#ffe6f3); font-size:36px; font-weight:700; color:#8b2b4b;
+               box-shadow: 0 8px 30px rgba(139,43,75,0.08); animation: glow 3s ease-in-out infinite alternate; }
+    @keyframes glow { from { box-shadow:0 0 10px rgba(231,125,157,0.18) } to { box-shadow:0 0 30px rgba(231,125,157,0.35) } }
+
+    .title-block { flex:1 }
+    h1 { margin:0; font-size:26px; letter-spacing:0.2px; }
+    p.lead { margin:6px 0 0; color:var(--muted); font-size:14px }
+
+    .grid { display:grid; grid-template-columns: 1fr 360px; gap:22px; margin-top:18px; position:relative; z-index:2; }
+    @media(max-width:920px){ .grid{grid-template-columns:1fr;} }
+
+    .card { background:var(--card); border-radius:14px; padding:16px; box-shadow: 0 8px 22px rgba(20,20,30,0.03); }
+    .reveal { opacity:0; transform:translateY(14px); transition:opacity .6s ease, transform .6s ease; }
+    .reveal.visible { opacity:1; transform:translateY(0); }
+
+    .gallery { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+    .gallery img { width:100%; height:110px; object-fit:cover; border-radius:10px; cursor:pointer; transition:transform .28s ease,box-shadow .28s; }
+    .gallery img:hover{ transform:translateY(-6px) scale(1.03); box-shadow: 0 12px 30px rgba(0,0,0,0.08); }
+    @media(max-width:720px){ .gallery{grid-template-columns:repeat(2,1fr)} .gallery img{height:90px} }
+
+    .ticker { margin-top:12px; padding:12px; border-radius:12px; background:linear-gradient(180deg,#fff,#fff7fb); text-align:center; font-weight:600; color:var(--accent); box-shadow: 0 6px 20px rgba(231,125,157,0.06); }
+    .ticker small { display:block; color:var(--muted); font-weight:400; margin-top:8px }
+
+    .timeline { margin-top:12px; display:flex; flex-direction:column; gap:10px; }
+    .time-item { display:flex; gap:12px; align-items:flex-start; }
+    .time-dot { width:12px; height:12px; border-radius:50%; background:linear-gradient(135deg,var(--accent), #fda1c3); margin-top:6px; box-shadow:0 6px 18px rgba(231,125,157,0.12); }
+    .time-content { background:linear-gradient(180deg,#fff,#fff8fb); padding:10px 12px; border-radius:10px; box-shadow: 0 6px 20px rgba(0,0,0,0.02); }
+    .time-content small{ color:var(--muted); display:block; margin-bottom:6px; font-size:13px }
+
+    .letter { line-height:1.6; color:#333; margin-top:10px; font-size:15px; }
+    .letter .heart { color:var(--accent); font-size:18px; margin-left:6px; }
+
+    .night-sky { position:relative; height:140px; margin-top:18px; border-radius:12px; overflow:hidden; background: linear-gradient(180deg,#0b1020, #0f1830); box-shadow:0 12px 40px rgba(2,6,20,0.4); }
+    .star { position:absolute; width:4px; height:4px; border-radius:50%; background:rgba(255,255,255,0.9); opacity:0.9; box-shadow:0 6px 10px rgba(255,255,255,0.08); animation: twinkle 3s ease-in-out infinite; }
+    @keyframes twinkle { 0%{opacity:.1; transform:scale(.8)}50%{opacity:1; transform:scale(1.2)}100%{opacity:.1; transform:scale(.9)} }
+
+    #musicGlow { position:absolute; left:50%; transform:translateX(-50%); bottom:-28px; width:260px; height:10px; border-radius:999px; filter:blur(18px); opacity:0.18; transition:opacity .25s ease, transform .3s ease; pointer-events:none; }
+    #musicGlow.on { opacity:0.28; transform:translateX(-50%) scaleX(1.12); }
+
+    .btn { background:var(--accent); color:#fff; border:0; padding:10px 14px; border-radius:12px; cursor:pointer; font-weight:600; }
+    .btn.ghost { background:transparent; color:var(--accent); border:2px solid rgba(231,125,157,0.12); }
+    .small { font-size:13px; color:var(--muted) }
+
+    /* modal games */
+    .modal { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; z-index:200; background:rgba(6,6,8,0.46); visibility:hidden; opacity:0; transition:opacity .22s ease, visibility .22s; }
+    .modal.show { visibility:visible; opacity:1; }
+    .modal-card { width:min(920px,96vw); background:var(--card); border-radius:14px; padding:18px; box-shadow:0 30px 60px rgba(10,10,20,0.36); max-height:86vh; overflow:auto; }
+    .games-grid { display:grid; grid-template-columns:1fr 360px; gap:14px; }
+    @media(max-width:920px){ .games-grid{grid-template-columns:1fr;} }
+
+    /* Catch hearts */
+    .ch-area { height:320px; background:linear-gradient(180deg,#fff8fb,#fff); border-radius:10px; position:relative; overflow:hidden; border:1px solid rgba(231,125,157,0.06); }
+    .ch-heart { position:absolute; user-select:none; cursor:pointer; transition:transform .12s ease; font-size:22px; }
+
+    /* Love meter */
+    .meter-wrap { padding:12px; border-radius:10px; background:linear-gradient(180deg,#fff,#fff7fb); box-shadow:0 6px 20px rgba(231,125,157,0.04); }
+    .meter { height:18px; background:linear-gradient(90deg,#f5f5f7,#fff); border-radius:999px; overflow:hidden; border:1px solid rgba(0,0,0,0.04); }
+    .meter-fill { height:100%; width:0%; background:linear-gradient(90deg,var(--accent), #fda1c3); transition:width .28s ease; }
+
+    /* Quiz styles inside games */
+    .quiz-box { margin-top:10px; }
+    .quiz-option { display:block; width:100%; padding:10px 12px; margin:8px 0; border-radius:10px; border:1px solid rgba(0,0,0,0.06); background:#fff; cursor:pointer; font-weight:600; }
+    .quiz-header { font-weight:700; color:var(--accent); margin-bottom:6px; }
+
+    /* small helpers */
+    .flex { display:flex; gap:8px; align-items:center; }
+    .center { text-align:center; }
+
+    /* confetti hearts (finish) */
+    .confetti { position:fixed; z-index:260; pointer-events:none; }
+  </style>
+</head>
+<body>
+
+  <div id="autoplayNotice">Autoplay blocked? Tap anywhere to play the gentle music ✨</div>
+
+  <!-- loading + login -->
+  <div id="loadingOverlay" class="overlay">
+    <div id="loader" style="background:linear-gradient(135deg,rgba(255,255,255,0.95),rgba(255,255,255,0.98)); padding:20px; border-radius:12px; box-shadow:var(--shadow); text-align:center">
+      <strong style="font-size:16px;color:var(--accent)">Preparing something special...</strong>
+      <div style="font-size:13px;color:var(--muted); margin-top:8px">Just a sec — arranging our memories ✨</div>
+    </div>
+  </div>
+
+  <div id="loginOverlay" class="overlay">
+    <div id="loginBox" style="width:340px; padding:26px; border-radius:14px; background:linear-gradient(180deg,#fff,#fff8fb); box-shadow:var(--shadow); text-align:center">
+      <h2 style="color:var(--accent); margin:0 0 8px">Welcome, Kudiki 💞</h2>
+      <p style="color:var(--muted); margin:0 0 12px">Enter the secret to unlock our private page</p>
+      <input id="password" type="password" placeholder="Enter password" aria-label="password" style="width:100%; padding:10px 12px; border-radius:10px; border:1px solid #eee; text-align:center" />
+      <button id="loginBtn" class="btn" style="margin-top:12px; width:100%;">Enter</button>
+      <div id="loginError" style="display:none; color:#d6455d; margin-top:8px">Wrong password — try again 💔</div>
+      <div style="margin-top:10px; font-size:12px; color:var(--muted)">Password is case-insensitive.<strong></strong></div>
+    </div>
+  </div>
+
+  <div class="container" id="mainContainer" aria-hidden="true" style="opacity:0; transition:opacity .5s ease;">
+    <header class="site-head">
+      <div class="avatar" aria-hidden="true">💫KD</div>
+      <div class="title-block">
+        <h1>Kudiki — My Favorite Person</h1>
+        <p class="lead">A little private place where all our best moments live.</p>
+      </div>
+    </header>
+
+    <div style="position:relative; margin-top:10px;">
+      <div class="ticker reveal" id="ticker">You make my every day brighter — and my heart a little fuller.></div>
+    </div>
+
+    <div class="grid" role="main">
+      <!-- left -->
+      <div>
+        <div class="card about reveal" id="aboutCard">
+          <h3 style="margin-top:0">About You</h3>
+          <div style="display:flex;gap:12px;align-items:center; margin-top:8px;">
+            <img src="images/profile2.jpg" alt="Kudiki profile" style="width:110px;height:110px;border-radius:12px;object-fit:cover">
+            <div>
+              <h4 style="margin:0">Kudiki</h4>
+              <p style="margin:6px 0 0;color:var(--muted)">Sweet, silly, and the sunshine to my days. This corner is all about you — little notes, photos, and a cinematic video of us.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card reveal" id="storyCard" style="margin-top:14px">
+          <h3 style="margin-top:0">Our Little Story</h3>
+          <div class="timeline" aria-live="polite">
+            <div class="time-item">
+              <div class="time-dot"></div>
+              <div class="time-content"><small>First day</small><strong>We first met on a train</strong><div class="small"> You were in another compartment, I was eagerly searching for you.
+                I don’t know why, but something in me wanted to talk to you, even without a reason.
+                That small moment we spent together felt quiet, simple… but it stayed with me forever.
+
+              </div></div>
+            </div>
+            <div class="time-item">
+              <div class="time-dot"></div>
+              <div class="time-content"><small>Birthday</small><strong>On your Birthday</strong><div class="small">Your birthday felt like a scene I never wanted to end.
+                You in that red dress, smiling under the lights — I swear time just froze.
+                Even waiting hours for your chocolate truffle cake felt perfect, just because it was you.</div></div>
+            </div>
+            <div class="time-item">
+              <div class="time-dot"></div>
+              <div class="time-content"><small>The Moment</small><strong>That moment we keep remembering</strong><div class="small">We escaped for a day, calling it an internship,just to steal a day for ourselves.
+                From light drinks and laughter at the pub to dancing like the world didn’t exist — it felt so free.
+                And that night, talking about our pasts till morning, I realized how close we’d really become.</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card reveal" id="memoriesCard" style="margin-top:14px">
+          <h3 style="margin-top:0">Our Memories</h3>
+          <p style="margin:6px 0 0;color:var(--muted)"> </p>
+          <div class="gallery" id="gallery" style="margin-top:12px">
+            <img src="images/1.jpg" alt="Memory 1" data-caption="No mirror could ever match the way you make reflections look this beautiful.💫">
+            <img src="images/2.jpg" alt="Memory 2" data-caption="Café talks and starry walks ✨">
+            <img src="images/3.jpg" alt="Memory 3" data-caption="Tiny moments, big feelings ❤">
+            <img src="images/4.jpg" alt="Memory 4" data-caption="Even in a candid shot, you steal the frame without even trying.📸">
+            <img src="images/5.jpg" alt="Memory 5" data-caption="“That metro station never looked that beautiful — you made it unforgettable.” 💖">
+            <img src="images/6.jpg" alt="Memory 6" data-caption="That sunset we couldn't stop staring at 🌅">
+            <img src="images/7.jpg" alt="Memory 7" data-caption="Holding hands, cold walks, warm smiles">
+            <img src="images/8.jpg" alt="Memory 8" data-caption="Your silly face made my day 😝">
+            <img src="images/9.jpg" alt="Memory 9" data-caption="“Even hiding your face, you still manage to steal all the attention — pure aesthetic.” ✨">
+          </div>
+        </div>12
+
+        <!-- Video full-width cinematic -->
+        <div class="card reveal" id="videoCard" style="margin-top:18px; padding:0; overflow:hidden;">
+          <div style="padding:18px;">
+            <h3 style="margin:0 0 6px">🎬 Our Story in Motion</h3>
+            <p style="margin:0 0 12px;color:var(--muted)">Tap the video to unmute. It autoplays muted for a cinematic feel.</p>
+          </div>
+          <div class="video-wrap" style="padding:0 18px 18px;">
+            <!-- Replace the source with your video path -->
+            <video id="herVideo" playsinline muted autoplay loop preload="metadata" poster="images/video-poster.jpg" style="width:100%; border-radius:10px;">
+              <source src="video/her_video.mp4" type="video/mp4">
+              Your browser does not support the video tag.
+            </video>
+          </div>
+        </div>
+
+        <div class="card reveal" id="letterCard" style="margin-top:18px">
+          <h3 style="margin-top:0">A Letter — Long & Full of Love</h3>
+          <div class="letter" id="longLetter">
+            <p>My Dearest Kudiki, <span class="heart">💖</span></p>
+            <p>Every single day with you is like a delicate page in a story I never want to finish. Some pages are loud with laughter, some are soft with silence, but every page holds you — your smile, your warmth, the way your hand fits perfectly in mine.</p>
+            <p>You make ordinary days feel like celebrations and ordinary moments feel precious. Thank you for being you — soft, brave, wonderfully imperfect, and perfectly mine.</p>
+            <p>Forever yours,<br><strong>Anush ❤️</strong></p>
+          </div>
+        </div>
+
+        <div class="card reveal" id="nightCard" style="margin-top:18px; padding:12px;">
+          <h3 style="margin-top:0">Night Sky — Make a Wish</h3>
+          <div class="night-sky" id="nightSky" aria-hidden="true"></div>
+          <div style="margin-top:10px; display:flex; gap:8px; align-items:center;">
+            <button id="wishBtn" class="btn">Make a Wish ✨</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- right column -->
+      <aside class="card reveal" style="height:fit-content;">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div>
+            <h3 style="margin:0 0 6px">Message for Kudiki</h3>
+            <p style="margin:0;color:var(--muted)">Hey Kudiki — thank you for being magic in my life. You are loved beyond words.</p>
+          </div>
+
+          <div>
+            <h4 style="margin:0 0 6px">Soft Music</h4>
+            <div style="display:flex;gap:10px;align-items:center">
+              <button id="playBtn" class="btn">Pause ⏸</button>
+              <button id="muteBtn" class="btn ghost">Mute</button>
+            </div>
+            <!--<div style="margin-top:8px;font-size:13px;color:var(--muted)">Music plays gently on load — volume fades in. Tap anywhere if autoplay is blocked.</div>-->            <div id="musicGlow" style="background:linear-gradient(90deg,var(--accent), #fda1c3)"></div>
+          </div>
+
+          <div>
+            <button id="openGames" class="btn" style="width:100%;">Play Game 💖</button>
+            <div style="font-size:13px;color:var(--muted);margin-top:8px">Play cute little games — tap to open.</div>
+          </div>
+
+          <div>
+            <button id="loveBtn" class="btn ghost" style="width:100%;">I Love You ❤</button>
+            <div style="font-size:13px;color:var(--muted);margin-top:8px">Click for a little surprise ✨</div>
+          </div>
+
+          <div style="text-align:center;font-size:12px;color:var(--muted);margin-top:6px;">
+            <!-- Made with ♥ — Replace images in <code>/images</code>, video in <code>/video</code>, audio in <code>/audio</code>. -->
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <footer>Just hear is enough — forever your Anush ❤️</footer>
+  </div>
+
+  <!-- popup for images & letter -->
+  <div id="popup" class="popup" role="dialog" aria-modal="true" aria-hidden="true" style="display:none; z-index:300; position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);">
+    <div id="popupInner" style="background:#fff; padding:16px; border-radius:12px; box-shadow:0 20px 40px rgba(0,0,0,0.12); max-width:92vw;"></div>
+  </div>
+
+  <!-- Games modal -->
+  <div id="gamesModal" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card" role="document">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px;">
+        <div><strong style="font-size:18px">Cute Games</strong><div class="small" style="margin-top:4px">Short & sweet — finish for a surprise!</div></div>
+        <div style="display:flex;gap:8px; align-items:center;">
+          <button id="closeGames" class="btn ghost">Close</button>
+        </div>
+      </div>
+
+      <div class="games-grid">
+        <!-- left: game area -->
+        <div>
+          <!-- Catch Hearts -->
+          <div style="margin-bottom:14px;">
+            <strong>Catch the Hearts</strong>
+            <div style="margin-top:8px;" class="flex">
+              <button id="chStart" class="btn">Start</button>
+              <button id="chStop" class="btn ghost">Stop</button>
+              <div style="flex:1"></div>
+              <div class="small">Score: <span id="chScore">0</span></div>
+            </div>
+            <div class="ch-area" id="chArea" style="margin-top:10px"></div>
+            <div class="small" style="margin-top:8px">Tap/click hearts as they fall — smaller hearts give more points.</div>
+          </div>
+
+          <!-- Love Meter -->
+          <div style="margin-bottom:14px;">
+            <strong>Love Meter</strong>
+            <div style="margin-top:8px;" class="meter-wrap">
+              <div class="flex" style="justify-content:space-between; align-items:center;">
+                <div class="small">Fill the meter!</div>
+                <div class="small">Percent: <span id="meterPct">0%</span></div>
+              </div>
+              <div class="meter" style="margin-top:8px;">
+                <div class="meter-fill" id="meterFill"></div>
+              </div>
+              <div style="margin-top:10px;" class="flex">
+                <button id="meterTap" class="btn">Tap Heart ❤️</button>
+                <button id="meterReset" class="btn ghost">Reset</button>
+                <div style="flex:1"></div>
+                <div id="meterMsg" class="small" style="color:var(--muted)"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tiny Quiz -->
+          <div>
+            <strong>Guess the Moment (Quiz)</strong>
+            <div style="margin-top:8px;" id="quizArea">
+              <div class="small">Start the quiz to answer 3 cute questions.</div>
+              <div style="margin-top:8px;" class="flex">
+                <button id="quizStart" class="btn">Start Quiz</button>
+                <button id="quizReset" class="btn ghost">Reset</button>
+                <div style="flex:1"></div>
+                <div class="small">Score: <span id="quizScore">0</span></div>
+              </div>
+              <!-- quiz box (injected) -->
+              <div id="quizBox" class="quiz-box"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- right: instructions & finish -->
+        <aside style="padding-left:6px;">
+          <div style="padding:12px; border-radius:10px; background:linear-gradient(180deg,#fff,#fff8fb);">
+            <h4 style="margin:0 0 6px">How to Play</h4>
+            <ul style="margin:6px 0 0; padding-left:18px; color:var(--muted); line-height:1.6;">
+              <li>Open a game, play — they're short and sweet.</li>
+              <li>Complete games to trigger a special surprise message.</li>
+              <li>Sound effects make it playful; mute from the main page if needed.</li>
+            </ul>
+            <div style="margin-top:12px;" class="center">
+              <button id="finishCheck" class="btn ghost">Check for Surprise 🎁</button>
+            </div>
+            <div id="surpriseText" style="margin-top:12px; min-height:40px; color:var(--muted); font-weight:600; text-align:center"></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- audio assets (replace files in /audio folder) -->
+  <audio id="bgMusic" loop preload="auto" src="audio/soft_guitar_loop.mp3"></audio>
+  <audio id="popSfx" preload="auto" src="audio/pop.mp3"></audio>
+  <audio id="dingSfx" preload="auto" src="audio/ding.mp3"></audio>
+  <audio id="chimeSfx" preload="auto" src="audio/surprise_chime2.mp3"></audio>
+  <audio id="winSfx" preload="auto" src="audio/win.mp3"></audio>
+
+  <script>
+    /* ---------- UI refs ---------- */
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const loginOverlay = document.getElementById('loginOverlay');
+    const mainContainer = document.getElementById('mainContainer');
+    const loginBtn = document.getElementById('loginBtn');
+    const pwdInput = document.getElementById('password');
+    const loginError = document.getElementById('loginError');
+    const autoplayNotice = document.getElementById('autoplayNotice');
+
+    const bg = document.getElementById('bgMusic');
+    const playBtn = document.getElementById('playBtn');
+    const muteBtn = document.getElementById('muteBtn');
+    const musicGlow = document.getElementById('musicGlow');
+
+    const popSfx = document.getElementById('popSfx');
+    const dingSfx = document.getElementById('dingSfx');
+    const chimeSfx = document.getElementById('chimeSfx');
+    const winSfx = document.getElementById('winSfx');
+
+    // small helpers to play sounds safely
+    function safePlay(sound){
+      try{ sound.currentTime = 0; sound.play().catch(()=>{}); }catch(e){}
+    }
+    function playSound(name){
+      if(!name) return;
+      if(name === 'pop') safePlay(popSfx);
+      else if(name === 'ding') safePlay(dingSfx);
+      else if(name === 'chime') safePlay(chimeSfx);
+      else if(name === 'win') safePlay(winSfx);
+    }
+
+    // show loader -> login
+    window.addEventListener('load', ()=> {
+      setTimeout(()=> {
+        loadingOverlay.classList.add('hidden');
+      }, 700);
+    });
+
+    /* ---------- Login ---------- */
+    function unlockIfCorrect(){
+      const val = pwdInput.value.trim();
+      if(val === 'Kudiki'){
+        loginOverlay.classList.add('hidden');
+        mainContainer.style.opacity = '1';
+        mainContainer.removeAttribute('aria-hidden');
+        document.body.style.overflow = 'auto';
+        revealSequential();
+        attemptAutoplay();
+      } else {
+        loginError.style.display = 'block';
+        setTimeout(()=> loginError.style.display = 'none',1500);
+      }
+    }
+    loginBtn.addEventListener('click', unlockIfCorrect);
+    pwdInput.addEventListener('keydown', e => { if(e.key === 'Enter') unlockIfCorrect(); });
+
+    function revealSequential(){
+      const reveals = document.querySelectorAll('.reveal');
+      reveals.forEach((el, i) => setTimeout(()=> el.classList.add('visible'), 160 + i*120));
+    }
+
+    /* ---------- MUSIC AUTOPLAY (best-effort) ---------- */
+    let playing = false;
+    async function attemptAutoplay(){
+      try{
+        bg.volume = 0;
+        await bg.play();
+        playing = true;
+        // fade-in
+        let v = 0;
+        const t = setInterval(()=> { v += 0.03; bg.volume = Math.min(v, 0.45); if(v>=0.45) clearInterval(t); }, 120);
+        playBtn.textContent = 'Pause ⏸';
+        musicGlow.classList.add('on');
+      } catch(e) {
+        autoplayNotice.style.display = 'block';
+        playBtn.textContent = 'Play ▶';
+        bg.muted = true;
+        musicGlow.classList.remove('on');
+      }
+    }
+
+    playBtn.addEventListener('click', async ()=>{
+      if(!playing){
+        try{ await bg.play(); playing = true; bg.muted = false; bg.volume = 0.45; playBtn.textContent = 'Pause ⏸'; musicGlow.classList.add('on'); }catch(e){ alert('Tap anywhere on the page to enable sound.'); }
+      } else {
+        bg.pause(); playing = false; playBtn.textContent = 'Play ▶'; musicGlow.classList.remove('on');
+      }
+    });
+
+    muteBtn.addEventListener('click', ()=> {
+      if(bg.muted){ bg.muted = false; muteBtn.textContent = 'Mute'; musicGlow.classList.add('on'); } else { bg.muted = true; muteBtn.textContent = 'Unmute'; musicGlow.classList.remove('on'); }
+    });
+
+    // If autoplay blocked, allow tap anywhere to start
+    document.body.addEventListener('pointerdown', async function startAudioOnce(){
+      if(bg.paused || bg.muted){
+        try{ await bg.play(); bg.volume = 0.45; bg.muted = false; playing = true; playBtn.textContent = 'Pause ⏸'; autoplayNotice.style.display = 'none'; musicGlow.classList.add('on'); }catch(e){}
+      }
+      document.body.removeEventListener('pointerdown', startAudioOnce);
+    });
+
+    /* ---------- Gallery popup ---------- */
+    const gallery = document.getElementById('gallery');
+    const popup = document.getElementById('popup');
+    const popupInner = document.getElementById('popupInner');
+    gallery.addEventListener('click', e => {
+      const img = e.target.closest('img');
+      if(!img) return;
+      const caption = img.dataset.caption || img.alt || '';
+      popupInner.innerHTML = `
+        <img src="${img.src}" alt="" style="max-width:86vw; max-height:64vh; border-radius:12px; display:block; margin:0 auto 10px;">
+        <div style="color:#444; font-size:15px; margin-bottom:12px;">${caption}</div>
+        <div style="text-align:center"><button id="closePopup" class="btn ghost">Close</button></div>
+      `;
+      popup.style.display = 'block';
+      popup.setAttribute('aria-hidden','false');
+      document.getElementById('closePopup').addEventListener('click', ()=> { popup.style.display = 'none'; popup.setAttribute('aria-hidden','true'); });
+    });
+    window.addEventListener('click', (ev)=> {
+      if(popup.style.display === 'block' && !popup.contains(ev.target) && !ev.target.closest('.gallery')) {
+        popup.style.display = 'none'; popup.setAttribute('aria-hidden','true');
+      }
+    });
+
+    // video toggle mute
+    const herVideo = document.getElementById('herVideo');
+    herVideo.addEventListener('click', ()=> { herVideo.muted = !herVideo.muted; if(!herVideo.muted) safePlay(dingSfx); });
+
+    /* ---------- LOVE BUTTON ---------- */
+    const loveBtn = document.getElementById('loveBtn');
+    loveBtn.addEventListener('click', ()=> {
+      safePlay(chimeSfx);
+      // small hearts
+      for(let i=0;i<18;i++){
+        const emojis = ['💖','💕','💞','💓','💘','💝','🌸'];
+        const span = document.createElement('span');
+        span.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+        span.style.position = 'fixed';
+        span.style.left = (20 + Math.random()*60) + 'vw';
+        span.style.top = '100vh';
+        span.style.fontSize = (14 + Math.random()*20) + 'px';
+        span.style.zIndex = 140;
+        span.style.transition = 'transform 2s cubic-bezier(.2,.9,.2,1), opacity 2s';
+        document.body.appendChild(span);
+        setTimeout(()=> { span.style.transform = `translateY(-140vh) rotate(${Math.random()*720}deg)`; span.style.opacity = '0'; }, 60 + Math.random()*200);
+        setTimeout(()=> span.remove(), 2600);
+      }
+    });
+
+    /* ---------- Night sky ---------- */
+    const nightSky = document.getElementById('nightSky');
+    function placeStars(){
+      nightSky.innerHTML = '';
+      for(let i=0;i<28;i++){
+        const s = document.createElement('div');
+        s.className = 'star';
+        s.style.left = (Math.random()*100) + '%';
+        s.style.top = (Math.random()*100) + '%';
+        s.style.width = (2 + Math.random()*4) + 'px';
+        s.style.height = s.style.width;
+        s.style.animationDuration = (2 + Math.random()*4) + 's';
+        nightSky.appendChild(s);
+      }
+    }
+    placeStars();
+
+    const wishBtn = document.getElementById('wishBtn');
+    wishBtn.addEventListener('click', ()=> {
+      safePlay(popSfx);
+      for(let i=0;i<20;i++){
+        const sp = document.createElement('div');
+        sp.className = 'star';
+        sp.style.left = (40 + Math.random()*20) + '%';
+        sp.style.top = (60 + Math.random()*20) + '%';
+        sp.style.opacity = '0';
+        sp.style.transform = 'scale(0.6)';
+        sp.style.transition = 'transform 1.2s ease, opacity 1.2s';
+        nightSky.appendChild(sp);
+        setTimeout(()=> { sp.style.opacity = '1'; sp.style.transform = 'translateY(-60px) scale(1.3)'; }, 30 + i*30);
+        setTimeout(()=> sp.remove(), 1500 + i*20);
+      }
+    });
+
+    /* ---------- Games modal handling ---------- */
+    const gamesModal = document.getElementById('gamesModal');
+    const openGames = document.getElementById('openGames');
+    const closeGames = document.getElementById('closeGames');
+    openGames.addEventListener('click', ()=> { gamesModal.classList.add('show'); gamesModal.setAttribute('aria-hidden','false'); safePlay(dingSfx); });
+    closeGames.addEventListener('click', ()=> { gamesModal.classList.remove('show'); gamesModal.setAttribute('aria-hidden','true'); });
+
+    // close on ESC
+    window.addEventListener('keydown', e => { if(e.key === 'Escape'){ if(gamesModal.classList.contains('show')) { gamesModal.classList.remove('show'); gamesModal.setAttribute('aria-hidden','true'); } } });
+
+    /* ========== Game 1: Catch the Hearts ========== */
+    const chArea = document.getElementById('chArea');
+    const chStart = document.getElementById('chStart');
+    const chStop = document.getElementById('chStop');
+    const chScoreEl = document.getElementById('chScore');
+
+    let chInterval = null, chSpawnTimer = null, chPoints = 0, chRunning = false;
+
+    function spawnHeart(){
+      const span = document.createElement('div');
+      span.className = 'ch-heart';
+      const emojis = ['💖','💕','💞','💓','💘','💝','🌸'];
+      span.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+      const size = 18 + Math.random()*32;
+      span.style.fontSize = size + 'px';
+      span.style.left = (5 + Math.random()*88) + '%';
+      span.style.top = '-8%';
+      span.style.opacity = '0';
+      chArea.appendChild(span);
+
+      // animate down
+      const fallDuration = 2200 + Math.random()*1400;
+      span.style.transition = `transform ${fallDuration}ms linear, opacity .25s`;
+      requestAnimationFrame(()=>{
+        span.style.opacity = '1';
+        span.style.transform = `translateY(${chArea.clientHeight + 40}px) rotate(${Math.random()*360}deg)`;
+      });
+
+      function collect(){
+        chPoints += Math.ceil(1 + (30/size));
+        chScoreEl.textContent = chPoints;
+        safePlay(popSfx);
+        span.style.transform += ' scale(1.2)';
+        span.style.opacity = '0';
+        span.removeEventListener('click', collect);
+        setTimeout(()=> span.remove(), 200);
+      }
+      span.addEventListener('click', collect);
+
+      setTimeout(()=> { if(span.parentNode) span.remove(); }, fallDuration + 350);
+    }
+
+    chStart.addEventListener('click', ()=>{
+      if(chRunning) return;
+      chPoints = 0; chScoreEl.textContent = chPoints; chRunning = true;
+      chSpawnTimer = setInterval(spawnHeart, 420);
+      chInterval = setTimeout(()=> stopCatchHearts(true), 20000); // 20s round
+      safePlay(dingSfx);
+    });
+
+    function stopCatchHearts(triggerFinish=false){
+      chRunning = false;
+      clearInterval(chSpawnTimer);
+      clearTimeout(chInterval);
+      if(triggerFinish){
+        // check finish condition for surprise
+        maybeUnlockSurprise('catch', chPoints >= 40); // arbitrary target
+        if(chPoints >= 40) { safePlay(winSfx); showConfetti(); }
+      }
+    }
+    chStop.addEventListener('click', ()=> stopCatchHearts(true));
+
+    /* ========== Game 2: Love Meter ========== */
+    const meterFill = document.getElementById('meterFill');
+    const meterPct = document.getElementById('meterPct');
+    const meterTap = document.getElementById('meterTap');
+    const meterReset = document.getElementById('meterReset');
+    const meterMsg = document.getElementById('meterMsg');
+
+    let meterValue = 0;
+    function updateMeter(){
+      meterValue = Math.max(0, Math.min(100, meterValue));
+      meterFill.style.width = meterValue + '%';
+      meterPct.textContent = meterValue + '%';
+      if(meterValue >= 100){
+        meterMsg.textContent = 'You filled my heart! 💗';
+        safePlay(winSfx);
+        maybeUnlockSurprise('meter', true);
+        showConfetti();
+      } else {
+        meterMsg.textContent = '';
+      }
+    }
+    meterTap.addEventListener('click', ()=>{
+      meterValue += 8 + Math.floor(Math.random()*6);
+      updateMeter();
+      safePlay(popSfx);
+    });
+    meterReset.addEventListener('click', ()=> { meterValue = 0; updateMeter(); safePlay(dingSfx); });
+
+   /* ================================
+   ❤️ GUESS THE MOMENT (QUIZ GAME)
+   Integrated directly inside the Games modal (quizBox)
+   =================================== */
+
+    // quiz data
+    const quizQuestions = [
+      {
+        question: "Where did we laugh like crazy for the first time?",
+        options: ["At the café ☕", "In the park 🌳", "During a call 📞"],
+        answer: 2
+      },
+      {
+        question: "What’s my favorite thing about you?",
+        options: ["Your smile 😊", "Your eyes 👀", "Your craziness 😜"],
+        answer: 2
+      },
+      {
+        question: "When did I first realize you were special?",
+        options: ["The day we met 💫", "During a random chat 💬", "While watching a movie 🎬"],
+        answer: 1
+      },
+      {
+        question: "Which moment made me fall for you a little more?",
+        options: ["When you laughed 😍", "When you got angry 😅", "When you ignored me 😜"],
+        answer: "any"
+      },
+      {
+        question: "What’s the one thing I’ll never forget about you?",
+        options: ["Your smile 😁", "Your messages 💬", "Your care ❤️"],
+        answer: 0
+      },
+      {
+        question: "What would you say if I ask 'Do you love me?'",
+        options: ["Always ❤️", "Yes 😅", "Definitely 😏"],
+        answer: "any"
+      },
+      {
+        question: "What would you say if I ask 'Am I Dumb?'",
+        options: ["Always ❤️", "Yes 😅", "Definitely 😏"],
+        answer: "any"
+      },
+      {
+        question: "If our story was a movie, what would it be called?",
+        options: ["Kudiki Diaries 💌", "Us & Chaos 😂", "Perfectly Imperfect 💫"],
+        answer: 2
+      }
+    ];
+
+    // state
+    let currentQuiz = 0;
+    let quizScore = 0;
+
+    // refs
+    const quizStart = document.getElementById('quizStart');
+    const quizReset = document.getElementById('quizReset');
+    const quizScoreSpan = document.getElementById('quizScore');
+    const quizBox = document.getElementById('quizBox');
+
+    // render the first view (instruction)
+    function renderQuizIntro(){
+      quizBox.innerHTML = `<div class="small" style="margin-top:8px;color:var(--muted)">Press Start to begin the little quiz — 3 questions about us 💞</div>`;
+    }
+
+    // build question UI
+    function showQuestion(){
+      // guard
+      if(currentQuiz >= quizQuestions.length){
+        endQuiz();
+        return;
+      }
+      const q = quizQuestions[currentQuiz];
+      // render
+      quizBox.innerHTML = `
+        <div class="quiz-header">${currentQuiz + 1} / ${quizQuestions.length}</div>
+        <h4 style="margin:6px 0">${q.question}</h4>
+        <div id="quizOptions"></div>
+      `;
+      const opts = document.getElementById('quizOptions');
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-option';
+        btn.textContent = opt;
+        btn.dataset.index = i;
+        btn.addEventListener('click', () => checkAnswer(i, btn));
+        opts.appendChild(btn);
+      });
+    }
+
+    function checkAnswer(index, btnEl){
+      const correct = quizQuestions[currentQuiz].answer;
+      // feedback
+      if(correct== "any" || index === correct){
+        quizScore++;
+        quizScoreSpan.textContent = quizScore;
+        playSound('ding');
+        // visual feedback
+        btnEl.style.borderColor = 'rgba(34,197,94,0.12)';
+      } else {
+        playSound('pop');
+        btnEl.style.opacity = '0.7';
+      }
+      // small delay then next
+      currentQuiz++;
+      setTimeout(()=> {
+        if(currentQuiz < quizQuestions.length) showQuestion();
+        else endQuiz();
+      }, 400);
+    }
+
+    function endQuiz(){
+      playSound('win');
+      // mark quiz unlock condition (we consider success when score >= 2)
+      maybeUnlockSurprise('quiz', quizScore >= 2);
+      // show result
+      quizBox.innerHTML = `
+        <div style="text-align:center; padding:14px;">
+          <h3 style="margin:0 0 8px; color:var(--accent)">🎉 Quiz Complete!</h3>
+          <p style="margin:6px 0 0">You got <strong>${quizScore}</strong> out of ${quizQuestions.length} right 💖</p>
+          <p style="margin:6px 0 0; color:var(--muted)">No matter the score, you're my favourite answer every time.</p>
+          <div style="margin-top:12px; display:flex; gap:8px; justify-content:center;">
+            <button id="quizCloseBtn" class="btn">Close</button>
+            <button id="quizReplayBtn" class="btn ghost">Play Again</button>
+          </div>
+        </div>
+      `;
+      // hook close/replay
+      document.getElementById('quizCloseBtn').addEventListener('click', ()=> {
+        // just clear quiz box and leave sidebar score
+        renderQuizIntro();
+      });
+      document.getElementById('quizReplayBtn').addEventListener('click', ()=> {
+        resetQuiz();
+        startQuiz();
+      });
+    }
+
+    // start/resets
+    function startQuiz(){
+      currentQuiz = 0;
+      quizScore = 0;
+      quizScoreSpan.textContent = quizScore;
+      showQuestion();
+    }
+    function resetQuiz(){
+      currentQuiz = 0;
+      quizScore = 0;
+      quizScoreSpan.textContent = quizScore;
+      renderQuizIntro();
+    }
+
+    // wire start/reset buttons
+    quizStart.addEventListener('click', ()=> {
+      startQuiz();
+      playSound('ding');
+    });
+    quizReset.addEventListener('click', ()=> {
+      resetQuiz();
+      playSound('ding');
+    });
+
+    // initialize quiz UI on load
+    renderQuizIntro();
+
+    /* ---------- Surprise logic ---------- */
+    // Track small wins and unlock final surprise once any of the conditions reached
+    const unlocks = { catch:false, meter:false, quiz:false };
+    function maybeUnlockSurprise(gameKey, success){
+      if(gameKey && success) unlocks[gameKey] = true;
+      const finished = unlocks.catch || unlocks.meter || unlocks.quiz;
+      const surpriseText = document.getElementById('surpriseText');
+      if(finished){
+        surpriseText.textContent = "You did it! Here's a secret: You are my everything — let's keep making memories 💞";
+      } else {
+        surpriseText.textContent = "Keep playing to reveal a sweet secret!";
+      }
+    }
+
+    const finishCheck = document.getElementById('finishCheck');
+    finishCheck.addEventListener('click', ()=>{
+      maybeUnlockSurprise(); // show progress text
+      safePlay(chimeSfx);
+      // if any unlocked, show an overlay final message
+      if(unlocks.catch || unlocks.meter || unlocks.quiz){
+        showFinalSurprisePopup();
+      }
+    });
+
+    /* ---------- Confetti hearts ---------- */
+    function showConfetti(){
+      for(let i=0;i<32;i++){
+        const el = document.createElement('div');
+        el.className = 'confetti';
+        el.style.left = (10 + Math.random()*80) + 'vw';
+        el.style.top = (10 + Math.random()*60) + 'vh';
+        el.style.fontSize = (12 + Math.random()*28) + 'px';
+        el.style.position = 'fixed';
+        el.style.zIndex = 300;
+        el.textContent = ['💖','💕','💞','💓','💘'][Math.floor(Math.random()*5)];
+        document.body.appendChild(el);
+        el.style.transition = 'transform 2.2s ease, opacity 2.2s';
+        setTimeout(()=> { el.style.transform = `translateY(-100vh) rotate(${Math.random()*720}deg)`; el.style.opacity = '0'; }, 50 + Math.random()*120);
+        setTimeout(()=> el.remove(), 2400);
+      }
+    }
+
+    /* ---------- Final surprise popup ---------- */
+    function showFinalSurprisePopup(){
+      const popupHtml = `
+        <div style="max-width:600px; padding:18px; text-align:center;">
+          <h2 style="margin:4px 0 6px; color:var(--accent)">You found the surprise! 💞</h2>
+          <p style="color:#333; line-height:1.6">You’ve reached the end of my little world — but never the end of my love for you. Thank you for playing, laughing, and being my favorite person. Forever yours — Anush ❤️</p>
+          <div style="margin-top:12px; display:flex; gap:8px; justify-content:center;">
+            <button id="finalClose" class="btn">Close</button>
+            <button id="finalLetter" class="btn ghost">Show Letter Again</button>
+          </div>
+        </div>
+      `;
+      const tmp = document.createElement('div');
+      tmp.innerHTML = popupHtml;
+      const modal = tmp.firstElementChild;
+      document.body.appendChild(modal);
+      safePlay(chimeSfx);
+      // slide in
+      modal.style.position = 'fixed';
+      modal.style.left = '50%';
+      modal.style.top = '18%';
+      modal.style.transform = 'translateX(-50%)';
+      modal.style.zIndex = 420;
+      modal.style.boxShadow = '0 30px 60px rgba(10,10,20,0.36)';
+      setTimeout(()=> modal.style.opacity = '1', 30);
+
+      document.getElementById('finalClose').addEventListener('click', ()=> { modal.remove(); });
+      document.getElementById('finalLetter').addEventListener('click', ()=> {
+        modal.remove();
+        // open main letter popup (scroll to letter)
+        document.getElementById('letterCard').scrollIntoView({behavior:'smooth', block:'center'});
+      });
+      setTimeout(()=> { modal.remove(); }, 14000);
+    }
+
+    /* ---------- Close games modal when clicking outside ---------- */
+    document.getElementById('gamesModal').addEventListener('click', (e)=>{
+      if(e.target === document.getElementById('gamesModal')) { gamesModal.classList.remove('show'); gamesModal.setAttribute('aria-hidden','true'); }
+    });
+
+    /* ---------- Accessibility keyboard close for popups ---------- */
+    window.addEventListener('keydown', e=>{
+      if(e.key === 'Escape'){
+        if(popup.style.display === 'block'){ popup.style.display = 'none'; popup.setAttribute('aria-hidden','true'); }
+      }
+    });
+
+    /* ---------- Focus password on load ---------- */
+    document.addEventListener('DOMContentLoaded', ()=> { pwdInput.focus(); });
+
+  </script>
+</body>
+</html>
